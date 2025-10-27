@@ -1,0 +1,170 @@
+// script.js
+const K = 2; // Number of classes
+const classLabels = ['Biodegradable 🍎', 'Non-Biodegradable 🗑️'];
+const buttonIds = ['class-bio-button', 'class-nonbio-button']; // Webcam button IDs
+
+let net; // MobileNet model for feature extraction
+let classifier; // KNN Classifier for quick transfer learning
+let webcam; // Webcam stream object
+let isRecording = false;
+let currentClass = -1;
+let sampleCounts = new Array(K).fill(0); // [0, 0]
+let isPredicting = false;
+
+// --- INITIALIZATION ---
+async function setupWebcam() {
+    try {
+        const videoElement = document.getElementById('webcam');
+        webcam = await tf.data.webcam(videoElement);
+        document.getElementById('status').innerText = 'Webcam Ready. Loading MobileNet...';
+        return true;
+    } catch (e) {
+        document.getElementById('status').innerText = 'Webcam access failed. Only file selection will be available.';
+        buttonIds.forEach(id => document.getElementById(id).disabled = true);
+        console.warn('Webcam access failed:', e);
+        return false;
+    }
+}
+
+async function app() {
+    await setupWebcam(); 
+
+    classifier = knnClassifier.create();
+    net = await mobilenet.load();
+    document.getElementById('status').innerText = 'All Models Loaded! Ready to collect data.';
+    
+    document.getElementById('start-button').disabled = false;
+    document.getElementById('start-button').addEventListener('click', startPrediction);
+}
+
+
+// --- CORE LOGIC: FEATURE EXTRACTION ---
+
+// Function to collect one sample's features from an image tensor
+async function addExample(classId, imageTensor) {
+    if (!net || !imageTensor) return;
+    
+    // 1. Extract features using MobileNet (Transfer Learning)
+    const activation = net.infer(imageTensor, 'conv_preds');
+    
+    // 2. Add the feature vector to the KNN Classifier
+    classifier.addExample(activation, classId);
+    
+    // Update the UI sample count
+    sampleCounts[classId]++;
+    document.getElementById(buttonIds[classId]).innerText = 
+        `Webcam Record (${sampleCounts[classId]} Samples)`; 
+    
+    imageTensor.dispose();
+}
+
+
+// --- FILE UPLOAD HANDLER ---
+
+// Function to process selected files and add them as samples
+async function handleFiles(classId, files) {
+    if (!net) return;
+    
+    document.getElementById('status').innerText = `Processing ${files.length} images for class ${classId}...`;
+    let filesProcessed = 0;
+
+    for (const file of files) {
+        if (file.type.startsWith('image/')) {
+            const img = new Image();
+            
+            // Wait for the image to load from the file
+            await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    img.onload = resolve;
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Convert HTML image element to a TensorFlow tensor
+            const imgTensor = tf.browser.fromPixels(img);
+
+            // Add the feature
+            await addExample(classId, imgTensor);
+            filesProcessed++;
+        }
+    }
+    document.getElementById('status').innerText = `Finished processing ${filesProcessed} uploaded files.`;
+}
+
+
+// --- WEBCAM HANDLERS ---
+
+// These functions must be defined globally for the inline HTML onmousedown/onmouseup events to work
+function handleMouseDown(classId) {
+    if (isPredicting || !webcam || document.getElementById(buttonIds[classId]).disabled) return; 
+    isRecording = true;
+    currentClass = classId;
+    captureLoop();
+}
+
+function handleMouseUp(classId) {
+    isRecording = false;
+    currentClass = -1;
+}
+
+async function captureLoop() {
+    if (isRecording && currentClass !== -1) {
+        const img = await webcam.capture();
+        await addExample(currentClass, img);
+    }
+    
+    if (isRecording) {
+        await tf.nextFrame();
+        captureLoop();
+    }
+}
+
+
+// --- REAL-TIME PREDICTION ---
+
+async function startPrediction() {
+    if (isPredicting) return;
+    
+    // Check if we have samples for all expected classes
+    if (classifier.getNumClasses() < K) {
+        document.getElementById('prediction-output').innerHTML = 
+            '<h2>Prediction: ⚠️ Collect samples for ALL classes ⚠️</h2>';
+        return;
+    }
+
+    isPredicting = true;
+    document.getElementById('status').innerText = 'Prediction Started...';
+    document.getElementById('start-button').disabled = true;
+    
+    // Disable training controls during prediction
+    buttonIds.forEach(id => document.getElementById(id).disabled = true);
+
+    while (isPredicting) {
+        // Only proceed if the webcam object exists
+        if (!webcam) break;
+        
+        const img = await webcam.capture();
+        
+        const activation = net.infer(img, 'conv_preds');
+        const result = await classifier.predictClass(activation);
+        
+        // --- Display the output ---
+        const label = classLabels[parseInt(result.label)];
+        const confidence = Math.round(result.confidences[result.label] * 100);
+        
+        // Use color to indicate confidence (Green for High, Yellow for Medium)
+        const color = confidence > 80 ? '#28a745' : confidence > 60 ? '#ffc107' : '#dc3545';
+        
+        document.getElementById('prediction-output').innerHTML = 
+            `<h2>Prediction: <span style="color: ${color};">${label}</span></h2>
+             <p>Confidence: ${confidence}%</p>`;
+
+        img.dispose();
+        await tf.nextFrame();
+    }
+}
+
+// Start the application when the page loads
+app();

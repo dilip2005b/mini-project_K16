@@ -1,0 +1,104 @@
+/* style.css */
+body {
+    font-family: sans-serif;
+    margin: 20px;
+    background-color: #f4f4f9;
+    color: #333;
+    text-align: center;
+}
+
+h1 {
+    color: #007bff;
+}
+
+#status {
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+#main-container {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 20px;
+}
+
+.webcam-area, #training-area {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.webcam-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+video {
+    border: 3px solid #ccc;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+/* Enhanced prediction output styling */
+#prediction-output {
+    font-size: 1.8em; 
+    font-weight: bold;
+    color: #28a745;
+    margin-top: 15px; 
+    min-height: 50px; 
+    width: 100%;
+}
+
+#training-area {
+    width: 400px;
+}
+
+.class-box {
+    margin: 15px 0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    transition: background-color 0.2s;
+}
+
+button:hover:not(:disabled) {
+    background-color: #0056b3;
+}
+
+button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+#start-button {
+    background-color: #28a745;
+    margin-top: 15px;
+}
+#start-button:hover:not(:disabled) {
+    background-color: #1e7e34;
+}
+
+/* Style for when a button is being held down */
+button:active:not(:disabled) {
+    background-color: #ffc107; 
+}
+
+.class-box input[type="file"] {
+    margin-top: 10px;
+    display: block;
+    width: 100%;
+    padding: 5px 0;
+}

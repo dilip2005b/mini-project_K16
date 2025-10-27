@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biodegradable vs. Non-Biodegradable Classifier</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.2.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.1/dist/knn-classifier.min.js"></script>
+</head>
+<body>
+    <h1>Waste Sorter: Biodegradable vs. Non-Biodegradable</h1>
+    <p id="status">Loading Machine Learning models...</p>
+    
+    <div id="main-container">
+        <div class="webcam-area">
+            <h2>Live Camera Feed</h2>
+            <video id="webcam" width="224" height="224" autoplay muted></video>
+            <div id="prediction-output">Prediction: Not Started</div>
+        </div>
+
+        <div id="training-area">
+            <h2>1. Gather Samples (Classes)</h2>
+            <p>Use the webcam (hold button) or upload images from your laptop.</p>
+
+            <div class="class-box">
+                <h3>Class 0: Biodegradable 🍎</h3>
+                <button id="class-bio-button" onmousedown="handleMouseDown(0)" onmouseup="handleMouseUp(0)">
+                    Webcam Record (0 Samples)
+                </button>
+                <input type="file" multiple accept="image/*" id="file-bio-0" onchange="handleFiles(0, this.files)">
+            </div>
+
+            <div class="class-box">
+                <h3>Class 1: Non-Biodegradable 🗑️</h3>
+                <button id="class-nonbio-button" onmousedown="handleMouseDown(1)" onmouseup="handleMouseUp(1)">
+                    Webcam Record (0 Samples)
+                </button>
+                <input type="file" multiple accept="image/*" id="file-nonbio-1" onchange="handleFiles(1, this.files)">
+            </div>
+            
+            <div id="train-section">
+                <h2>2. Start Recognition</h2>
+                <button id="start-button" disabled>
+                    Start Real-Time Prediction
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
